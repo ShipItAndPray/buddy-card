@@ -1,0 +1,14 @@
+{
+  "name": "buddy-card",
+  "version": "1.0.0",
+  "description": "Generate shareable trading cards for your Claude Code /buddy. Enter your username, get your card.",
+  "main": "index.html",
+  "homepage": "https://shipitandpray.github.io/buddy-card/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ShipItAndPray/buddy-card"
+  },
+  "keywords": ["claude", "buddy", "trading-card", "claude-code", "ascii-art"],
+  "author": "ShipItAndPray",
+  "license": "MIT"
+}

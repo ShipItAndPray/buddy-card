@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BuddyCard — Trading Cards for Your Claude Code /buddy</title>
+<meta name="description" content="Generate shareable trading cards for your Claude Code /buddy. Enter your username, get your card.">
+<meta property="og:title" content="BuddyCard — Trading Cards for Your Claude Code /buddy">
+<meta property="og:description" content="Generate shareable trading cards for your Claude Code /buddy. Enter your username, get your card.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://shipitandpray.github.io/buddy-card/">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0a0a;--surface:#141414;--surface2:#1e1e1e;--border:#2a2a2a;
+  --text:#e8e8e8;--text2:#888;--accent:#7c5cff;
+  --common:#9e9e9e;--uncommon:#4caf50;--rare:#2196f3;--epic:#9c27b0;--legendary:#ff9800;
+}
+@font-face{font-family:'BuddyMono';src:local('SF Mono'),local('Menlo'),local('Consolas');font-display:swap}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* Hero */
+.hero{text-align:center;padding:60px 20px 40px;position:relative}
+.hero::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:600px;height:400px;background:radial-gradient(ellipse,rgba(124,92,255,.12) 0%,transparent 70%);pointer-events:none}
+.hero h1{font-size:clamp(2rem,6vw,3.5rem);font-weight:800;letter-spacing:-.02em;margin-bottom:8px}
+.hero h1 span{background:linear-gradient(135deg,#7c5cff,#ff6b9d,#ffa64d);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{color:var(--text2);font-size:1.1rem;max-width:500px;margin:0 auto 32px}
+
+/* Input area */
+.input-area{display:flex;gap:12px;max-width:460px;margin:0 auto;justify-content:center;flex-wrap:wrap}
+.input-area input{flex:1;min-width:240px;padding:14px 20px;border-radius:12px;border:2px solid var(--border);background:var(--surface);color:var(--text);font-size:1rem;outline:none;transition:border-color .2s}
+.input-area input:focus{border-color:var(--accent)}
+.input-area input::placeholder{color:#555}
+
+/* Card display */
+.card-display{display:flex;justify-content:center;padding:40px 20px 20px;perspective:1000px}
+.card-wrapper{position:relative;transition:transform .4s ease}
+.card-wrapper:hover{transform:rotateY(3deg) rotateX(-2deg) scale(1.02)}
+.card-wrapper.shiny::before{content:'';position:absolute;inset:-4px;border-radius:20px;background:linear-gradient(135deg,#ffd700,#ffec80,#ffd700,#fff8dc,#ffd700);z-index:-1;animation:shinyPulse 2s ease-in-out infinite}
+@keyframes shinyPulse{0%,100%{opacity:.8;filter:brightness(1)}50%{opacity:1;filter:brightness(1.3)}}
+canvas{border-radius:16px;display:block;max-width:100%;height:auto}
+
+/* Actions */
+.actions{display:flex;gap:12px;justify-content:center;padding:16px 20px 40px;flex-wrap:wrap}
+.btn{padding:10px 24px;border-radius:10px;border:none;cursor:pointer;font-size:.9rem;font-weight:600;transition:all .2s}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#6a4ae0;transform:translateY(-1px)}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{background:var(--border)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* Notification toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:#222;color:#fff;padding:12px 24px;border-radius:10px;font-size:.9rem;opacity:0;transition:all .3s ease;pointer-events:none;z-index:999}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+
+/* Gallery */
+.gallery{max-width:1100px;margin:0 auto;padding:20px 20px 60px}
+.gallery h2{text-align:center;font-size:1.4rem;margin-bottom:24px;color:var(--text2)}
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+.gallery-item{display:flex;flex-direction:column;align-items:center;gap:8px}
+.gallery-item canvas{border-radius:12px;cursor:pointer;transition:transform .2s}
+.gallery-item canvas:hover{transform:scale(1.03)}
+.gallery-item .label{color:var(--text2);font-size:.8rem}
+
+/* Footer */
+footer{text-align:center;padding:40px 20px;border-top:1px solid var(--border);color:var(--text2);font-size:.85rem}
+footer a{color:var(--text2)}
+footer a:hover{color:var(--text)}
+
+/* Responsive */
+@media(max-width:600px){
+  .hero{padding:40px 16px 24px}
+  .input-area{flex-direction:column;padding:0 16px}
+  .input-area input{min-width:auto}
+  .gallery-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>What's your <span>buddy</span>?</h1>
+  <p>Enter your Claude username or any string to generate your unique trading card.</p>
+  <div class="input-area">
+    <input type="text" id="username" placeholder="Enter username or ID..." autocomplete="off" spellcheck="false">
+  </div>
+</div>
+
+<div class="card-display">
+  <div class="card-wrapper" id="cardWrapper">
+    <canvas id="card" width="400" height="560"></canvas>
+  </div>
+</div>
+
+<div class="actions">
+  <button class="btn btn-primary" id="downloadBtn" disabled>Download PNG</button>
+  <button class="btn btn-secondary" id="copyBtn" disabled>Copy Link</button>
+  <button class="btn btn-secondary" id="tweetBtn" disabled>Tweet Card</button>
+</div>
+
+<div class="gallery">
+  <h2>Example Cards</h2>
+  <div class="gallery-grid" id="galleryGrid"></div>
+</div>
+
+<footer>
+  Powered by <a href="https://github.com/ShipItAndPray" target="_blank">ShipItAndPray</a> &middot;
+  <a href="https://github.com/ShipItAndPray/buddy-card" target="_blank">Source on GitHub</a>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ====== MULBERRY32 PRNG ======
+function mulberry32(seed) {
+  return function() {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function hashString(str) {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    hash = ((hash << 5) - hash) + c;
+    hash |= 0;
+  }
+  return hash;
+}
+
+// ====== SPECIES + RARITY ======
+const SPECIES = ['duck','goose','blob','cat','dragon','octopus','owl','penguin','turtle','snail','ghost','axolotl','capybara','cactus','robot','rabbit','mushroom','chonk'];
+const RARITY_WEIGHTS = [0.60, 0.25, 0.10, 0.04, 0.01];
+const RARITY_NAMES = ['Common','Uncommon','Rare','Epic','Legendary'];
+const RARITY_COLORS = ['#9e9e9e','#4caf50','#2196f3','#9c27b0','#ff9800'];
+const RARITY_BG = [
+  ['#2a2a2a','#3a3a3a'],      // Common — dark grey
+  ['#1a3a1a','#2a5a2a'],      // Uncommon — dark green
+  ['#1a2a4a','#2a3a6a'],      // Rare — dark blue
+  ['#2a1a3a','#4a2a5a'],      // Epic — dark purple
+  ['#3a2a1a','#5a3a1a'],      // Legendary — dark gold
+];
+
+const STAT_NAMES = ['DEBUGGING','PATIENCE','CHAOS','WISDOM','SNARK'];
+const STAT_COLORS = ['#ff6b6b','#51cf66','#ffd43b','#74c0fc','#da77f2'];
+
+// ====== ASCII SPRITES (5 lines, ~12 chars wide) ======
+const SPRITES = {
+  duck: [
+    '    >o)     ',
+    '   (_>      ',
+    '    ||      ',
+    '   /_\\     ',
+    '   ~ ~      ',
+  ],
+  goose: [
+    '   \\o>     ',
+    '   (|       ',
+    '   /|\\     ',
+    '  / | \\    ',
+    '  ~~~~      ',
+  ],
+  blob: [
+    '   .---.    ',
+    '  ( o_o )   ',
+    '  (     )   ',
+    '   \\   /   ',
+    '    `~`     ',
+  ],
+  cat: [
+    '   /\\_/\\  ',
+    '  ( o.o )   ',
+    '   > ^ <    ',
+    '  /|   |\\  ',
+    '  ~     ~   ',
+  ],
+  dragon: [
+    '  /\\  /\\  ',
+    ' (  \\/  )  ',
+    '  ) @@ (    ',
+    ' /|    |\\  ',
+    ' ~`~~~~`~  ',
+  ],
+  octopus: [
+    '   ,---.    ',
+    '  ( O O )   ',
+    '   \\   /   ',
+    '  /|/|\\|\\  ',
+    '  ~ ~ ~ ~   ',
+  ],
+  owl: [
+    '   {o,o}    ',
+    '   |)__)    ',
+    '   -"-"-    ',
+    '   /| |\\   ',
+    '   ~ ~ ~    ',
+  ],
+  penguin: [
+    '   (o_ o)   ',
+    '   /|  |\\  ',
+    '  ( |  | )  ',
+    '   \\|  |/  ',
+    '    `~~`    ',
+  ],
+  turtle: [
+    '     __     ',
+    '   /(..)\\  ',
+    '  /_/--\\_\\ ',
+    '  |_|  |_|  ',
+    '   ~    ~   ',
+  ],
+  snail: [
+    '     @  @   ',
+    '    /|      ',
+    '  _/ ___    ',
+    ' (___(  )   ',
+    '  ~~~~~~~~  ',
+  ],
+  ghost: [
+    '   .---.    ',
+    '  ( O O )   ',
+    '  |  o  |   ',
+    '  | ___ |   ',
+    '  /\\/\\/\\  ',
+  ],
+  axolotl: [
+    '  \\\\(^.^)//',
+    '   ( --- )  ',
+    '   /     \\  ',
+    '  |~|   |~| ',
+    '   ~~~-~~~  ',
+  ],
+  capybara: [
+    '   .-----.  ',
+    '  ( o   o ) ',
+    '  (  ===  ) ',
+    '   |     |  ',
+    '   ~~   ~~  ',
+  ],
+  cactus: [
+    '    |\\|    ',
+    '   \\| |/   ',
+    '    | |     ',
+    '   /| |     ',
+    '   ~~~~~    ',
+  ],
+  robot: [
+    '  [=====]   ',
+    '  |[o][o]|  ',
+    '  |  __  |  ',
+    '  /| [] |\\  ',
+    '  d|    |b  ',
+  ],
+  rabbit: [
+    '   (\\  /)  ',
+    '   ( o.o)   ',
+    '   (> < )   ',
+    '   /|  |\\  ',
+    '   ~    ~   ',
+  ],
+  mushroom: [
+    '   .-""-.   ',
+    '  /  **  \\  ',
+    '  \\______/ ',
+    '    |  |    ',
+    '    `~~`    ',
+  ],
+  chonk: [
+    '   .===.    ',
+    '  / o o \\   ',
+    ' (   w   )  ',
+    ' (       )  ',
+    '  `~~~~~`   ',
+  ],
+};
+
+// ====== HATS + EYES ======
+const HATS = [null, 'crown', 'tophat', 'wizard', 'cap', 'halo'];
+const EYES = [null, 'star', 'heart', 'swirl', 'shade'];
+
+function getBuddy(userId) {
+  const hash = hashString(userId);
+  const rng = mulberry32(hash);
+
+  const speciesIdx = Math.floor(rng() * SPECIES.length);
+  const rarityRoll = rng();
+  let rarity = 0, cumulative = 0;
+  for (let i = 0; i < RARITY_WEIGHTS.length; i++) {
+    cumulative += RARITY_WEIGHTS[i];
+    if (rarityRoll < cumulative) { rarity = i; break; }
+  }
+
+  const shiny = rng() < 0.01;
+  const stats = {
+    debugging: Math.floor(rng() * 100),
+    patience: Math.floor(rng() * 100),
+    chaos: Math.floor(rng() * 100),
+    wisdom: Math.floor(rng() * 100),
+    snark: Math.floor(rng() * 100),
+  };
+
+  const hatIdx = Math.floor(rng() * HATS.length);
+  const eyeIdx = Math.floor(rng() * EYES.length);
+
+  return {
+    species: SPECIES[speciesIdx],
+    rarity, shiny, stats, userId,
+    hat: HATS[hatIdx],
+    eyes: EYES[eyeIdx],
+  };
+}
+
+// ====== CARD RENDERER ======
+function drawCard(canvas, buddy, scale) {
+  scale = scale || 1;
+  const W = 400 * scale, H = 560 * scale;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const s = (v) => v * scale;
+
+  // Background gradient based on rarity
+  const bg = RARITY_BG[buddy.rarity];
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, bg[0]);
+  grad.addColorStop(1, bg[1]);
+  ctx.fillStyle = grad;
+  roundRect(ctx, 0, 0, W, H, s(16));
+  ctx.fill();
+
+  // Border
+  const borderColor = buddy.shiny ? '#ffd700' : RARITY_COLORS[buddy.rarity];
+  ctx.strokeStyle = borderColor;
+  ctx.lineWidth = s(buddy.shiny ? 4 : 2);
+  roundRect(ctx, s(2), s(2), W - s(4), H - s(4), s(14));
+  ctx.stroke();
+
+  // Inner card frame
+  ctx.strokeStyle = borderColor + '44';
+  ctx.lineWidth = s(1);
+  roundRect(ctx, s(12), s(12), W - s(24), H - s(24), s(10));
+  ctx.stroke();
+
+  // === HEADER: Species name + Rarity badge ===
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#fff';
+  ctx.font = `bold ${s(22)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+  const speciesName = buddy.species.charAt(0).toUpperCase() + buddy.species.slice(1);
+  ctx.fillText(speciesName, s(24), s(42));
+
+  // Shiny star
+  if (buddy.shiny) {
+    ctx.fillStyle = '#ffd700';
+    ctx.font = `${s(18)}px sans-serif`;
+    ctx.fillText('\u2728', s(24) + ctx.measureText(speciesName).width + s(6), s(42));
+  }
+
+  // Rarity badge (right side)
+  ctx.textAlign = 'right';
+  const rarityText = RARITY_NAMES[buddy.rarity];
+  ctx.font = `bold ${s(12)}px -apple-system, sans-serif`;
+  const badgeW = ctx.measureText(rarityText).width + s(16);
+  const badgeX = W - s(24);
+  const badgeY = s(28);
+  ctx.fillStyle = RARITY_COLORS[buddy.rarity] + '33';
+  roundRect(ctx, badgeX - badgeW, badgeY - s(12), badgeW, s(20), s(6));
+  ctx.fill();
+  ctx.fillStyle = RARITY_COLORS[buddy.rarity];
+  ctx.fillText(rarityText, badgeX - s(8), badgeY + s(3));
+
+  // === SPRITE AREA ===
+  const spriteY = s(60);
+  const spriteH = s(200);
+
+  // Sprite background
+  ctx.fillStyle = '#00000033';
+  roundRect(ctx, s(20), spriteY, W - s(40), spriteH, s(10));
+  ctx.fill();
+
+  // Inner glow for sprite area
+  const spriteGrad = ctx.createRadialGradient(W/2, spriteY + spriteH/2, 0, W/2, spriteY + spriteH/2, spriteH * 0.7);
+  spriteGrad.addColorStop(0, RARITY_COLORS[buddy.rarity] + '18');
+  spriteGrad.addColorStop(1, 'transparent');
+  ctx.fillStyle = spriteGrad;
+  roundRect(ctx, s(20), spriteY, W - s(40), spriteH, s(10));
+  ctx.fill();
+
+  // Hat decoration above sprite
+  if (buddy.hat) {
+    ctx.textAlign = 'center';
+    ctx.font = `${s(20)}px sans-serif`;
+    const hatSymbols = {crown:'\uD83D\uDC51',tophat:'\uD83C\uDFA9',wizard:'\uD83E\uDDD9',cap:'\uD83E\uDDE2',halo:'\uD83D\uDE07'};
+    ctx.fillText(hatSymbols[buddy.hat] || '', W/2, spriteY + s(30));
+  }
+
+  // ASCII sprite
+  const sprite = SPRITES[buddy.species] || SPRITES.blob;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = buddy.shiny ? '#ffd700' : '#e0e0e0';
+  const fontSize = s(22);
+  ctx.font = `${fontSize}px 'SF Mono', Menlo, Consolas, monospace`;
+  const lineH = fontSize * 1.35;
+  const startY = spriteY + (spriteH - lineH * sprite.length) / 2 + lineH + (buddy.hat ? s(10) : 0);
+  sprite.forEach((line, i) => {
+    ctx.fillText(line, W / 2, startY + i * lineH);
+  });
+
+  // Eyes cosmetic overlay hint
+  if (buddy.eyes) {
+    ctx.font = `${s(11)}px sans-serif`;
+    ctx.fillStyle = '#ffffff55';
+    const eyeLabels = {star:'\u2B50 eyes',heart:'\u2764\uFE0F eyes',swirl:'\uD83C\uDF00 eyes',shade:'\uD83D\uDE0E shades'};
+    ctx.fillText(eyeLabels[buddy.eyes] || '', W/2, spriteY + spriteH - s(10));
+  }
+
+  // === STATS ===
+  const statsY = spriteY + spriteH + s(20);
+  const statKeys = Object.keys(buddy.stats);
+  const barW = W - s(60);
+  const barH = s(14);
+  const statGap = s(36);
+
+  ctx.textAlign = 'left';
+  statKeys.forEach((key, i) => {
+    const y = statsY + i * statGap;
+    const val = buddy.stats[key];
+
+    // Label
+    ctx.fillStyle = '#aaa';
+    ctx.font = `bold ${s(10)}px -apple-system, sans-serif`;
+    ctx.fillText(STAT_NAMES[i], s(30), y);
+
+    // Value
+    ctx.textAlign = 'right';
+    ctx.fillStyle = STAT_COLORS[i];
+    ctx.fillText(val.toString(), W - s(30), y);
+    ctx.textAlign = 'left';
+
+    // Bar background
+    const barY = y + s(5);
+    ctx.fillStyle = '#ffffff11';
+    roundRect(ctx, s(30), barY, barW, barH, s(4));
+    ctx.fill();
+
+    // Bar fill
+    const fillW = (val / 100) * barW;
+    if (fillW > 0) {
+      const barGrad = ctx.createLinearGradient(s(30), 0, s(30) + fillW, 0);
+      barGrad.addColorStop(0, STAT_COLORS[i] + 'aa');
+      barGrad.addColorStop(1, STAT_COLORS[i]);
+      ctx.fillStyle = barGrad;
+      roundRect(ctx, s(30), barY, fillW, barH, s(4));
+      ctx.fill();
+    }
+  });
+
+  // === FOOTER: User ID ===
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#666';
+  ctx.font = `${s(12)}px -apple-system, sans-serif`;
+  ctx.fillText(buddy.userId ? `@${buddy.userId}` : '', W/2, H - s(20));
+
+  // Collectible number (deterministic)
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#444';
+  ctx.font = `${s(10)}px monospace`;
+  const cardNum = (Math.abs(hashString(buddy.userId || '')) % 9999) + 1;
+  ctx.fillText(`#${String(cardNum).padStart(4, '0')}`, W - s(24), H - s(20));
+
+  // BuddyCard watermark
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#444';
+  ctx.font = `${s(10)}px -apple-system, sans-serif`;
+  ctx.fillText('BuddyCard', s(24), H - s(20));
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+
+// ====== UI LOGIC ======
+const input = document.getElementById('username');
+const cardCanvas = document.getElementById('card');
+const cardWrapper = document.getElementById('cardWrapper');
+const downloadBtn = document.getElementById('downloadBtn');
+const copyBtn = document.getElementById('copyBtn');
+const tweetBtn = document.getElementById('tweetBtn');
+const toastEl = document.getElementById('toast');
+
+let currentBuddy = null;
+
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  setTimeout(() => toastEl.classList.remove('show'), 2000);
+}
+
+function updateCard(userId) {
+  if (!userId || !userId.trim()) {
+    // Draw placeholder
+    const ctx = cardCanvas.getContext('2d');
+    cardCanvas.width = 400; cardCanvas.height = 560;
+    ctx.fillStyle = '#141414';
+    roundRect(ctx, 0, 0, 400, 560, 16);
+    ctx.fill();
+    ctx.strokeStyle = '#2a2a2a';
+    ctx.lineWidth = 2;
+    roundRect(ctx, 2, 2, 396, 556, 14);
+    ctx.stroke();
+    ctx.fillStyle = '#444';
+    ctx.textAlign = 'center';
+    ctx.font = '16px -apple-system, sans-serif';
+    ctx.fillText('Type a username above', 200, 270);
+    ctx.fillStyle = '#333';
+    ctx.font = '13px -apple-system, sans-serif';
+    ctx.fillText('to generate your buddy card', 200, 295);
+    cardWrapper.classList.remove('shiny');
+    currentBuddy = null;
+    downloadBtn.disabled = true;
+    copyBtn.disabled = true;
+    tweetBtn.disabled = true;
+    return;
+  }
+
+  const buddy = getBuddy(userId.trim());
+  currentBuddy = buddy;
+  drawCard(cardCanvas, buddy, window.devicePixelRatio || 1);
+  cardWrapper.classList.toggle('shiny', buddy.shiny);
+  downloadBtn.disabled = false;
+  copyBtn.disabled = false;
+  tweetBtn.disabled = false;
+}
+
+// Debounced input
+let debounce;
+input.addEventListener('input', () => {
+  clearTimeout(debounce);
+  debounce = setTimeout(() => updateCard(input.value), 120);
+});
+
+// Check URL params
+const params = new URLSearchParams(window.location.search);
+const idParam = params.get('id') || params.get('user');
+if (idParam) {
+  input.value = idParam;
+  updateCard(idParam);
+} else {
+  updateCard('');
+}
+
+// Download PNG
+downloadBtn.addEventListener('click', () => {
+  if (!currentBuddy) return;
+  // Render at 2x for high-res download
+  const dlCanvas = document.createElement('canvas');
+  drawCard(dlCanvas, currentBuddy, 2);
+  dlCanvas.toBlob((blob) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `buddycard-${currentBuddy.userId}.png`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Card downloaded!');
+  });
+});
+
+// Copy link
+copyBtn.addEventListener('click', () => {
+  if (!currentBuddy) return;
+  const url = `${window.location.origin}${window.location.pathname}?id=${encodeURIComponent(currentBuddy.userId)}`;
+  navigator.clipboard.writeText(url).then(() => showToast('Link copied!')).catch(() => {
+    // Fallback
+    const ta = document.createElement('textarea');
+    ta.value = url; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    showToast('Link copied!');
+  });
+});
+
+// Tweet
+tweetBtn.addEventListener('click', () => {
+  if (!currentBuddy) return;
+  const url = `${window.location.origin}${window.location.pathname}?id=${encodeURIComponent(currentBuddy.userId)}`;
+  const text = `My Claude Code /buddy is a ${RARITY_NAMES[currentBuddy.rarity]} ${currentBuddy.species.charAt(0).toUpperCase() + currentBuddy.species.slice(1)}${currentBuddy.shiny ? ' (SHINY!)' : ''}! What's yours?`;
+  window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank');
+});
+
+// ====== GALLERY ======
+const galleryNames = ['claude_user', 'karpathy', 'shipitandpray', 'dario', 'codex_buddy', 'noam_shazeer'];
+const galleryGrid = document.getElementById('galleryGrid');
+galleryNames.forEach(name => {
+  const buddy = getBuddy(name);
+  const item = document.createElement('div');
+  item.className = 'gallery-item';
+  const c = document.createElement('canvas');
+  drawCard(c, buddy, 1);
+  c.style.width = '280px';
+  c.style.height = `${280 * 560 / 400}px`;
+  c.addEventListener('click', () => {
+    input.value = name;
+    updateCard(name);
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  });
+  const label = document.createElement('div');
+  label.className = 'label';
+  const sn = buddy.species.charAt(0).toUpperCase() + buddy.species.slice(1);
+  label.textContent = `@${name} — ${RARITY_NAMES[buddy.rarity]} ${sn}${buddy.shiny ? ' \u2728' : ''}`;
+  item.appendChild(c);
+  item.appendChild(label);
+  galleryGrid.appendChild(item);
+});
+
+// Focus input on load
+input.focus();
+</script>
+</body>
+</html>
